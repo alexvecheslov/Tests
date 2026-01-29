@@ -1,12 +1,13 @@
 package iteration1.api;
 
-import api.models.*;
+import api.models.CreateAccountResponse;
+import api.models.CreateUserRequest;
+import api.models.TransferResponse;
 import api.models.comparison.ModelAssertions;
 import api.requests.steps.AccountSteps;
 import api.requests.steps.AdminSteps;
-import common.extensions.TimingExtension;
-import iteration1.api.FraudCheckWireMockExtension;
 import common.annotations.FraudCheckMock;
+import common.extensions.TimingExtension;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,12 +16,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 @ExtendWith({TimingExtension.class, FraudCheckWireMockExtension.class})
 public class TransferWithFraudCheckTest extends BaseTest {
-    
+
     private CreateUserRequest user1;
     private CreateUserRequest user2;
     private CreateAccountResponse account1;
     private CreateAccountResponse account2;
-    private DepositResponse depositResponse;
     private TransferResponse transferResponse;
 
     @BeforeEach
@@ -30,12 +30,12 @@ public class TransferWithFraudCheckTest extends BaseTest {
 
     @Test
     @FraudCheckMock(
-        status = "SUCCESS",
-        decision = "APPROVED",
-        riskScore = 0.2,
-        reason = "Low risk transaction",
-        requiresManualReview = false,
-        additionalVerificationRequired = false
+            status = "SUCCESS",
+            decision = "APPROVED",
+            riskScore = 0.2,
+            reason = "Low risk transaction",
+            requiresManualReview = false,
+            additionalVerificationRequired = false
     )
     public void testTransferWithFraudCheck() {
         user1 = AdminSteps.createUser();
@@ -44,7 +44,7 @@ public class TransferWithFraudCheckTest extends BaseTest {
         account1 = accountSteps1.createAccount();
 
         double depositAmount = Math.random() * 4999.9 + 0.1;
-        depositResponse = accountSteps1.depositToAccount(account1.getId(), depositAmount);
+        accountSteps1.depositToAccount(account1.getId(), depositAmount);
 
         user2 = AdminSteps.createUser();
         AccountSteps accountSteps2 = new AccountSteps(user2.getUsername(), user2.getPassword());
@@ -54,25 +54,21 @@ public class TransferWithFraudCheckTest extends BaseTest {
         transferResponse = accountSteps1.transferWithFraudCheck(
                 account1.getId(),
                 account2.getId(),
-                transferAmount
+                transferAmount,
+                "Test transfer with fraud check"
         );
 
         softly.assertThat(transferResponse).isNotNull();
-        
 
-        TransferResponse expectedResponse = TransferResponse.builder()
-                .status("APPROVED")
-                .message("Transfer approved and processed immediately")
-                .amount(transferAmount)
-                .senderAccountId(account1.getId())
-                .receiverAccountId(account2.getId())
-                .fraudRiskScore(0.2)
-                .fraudReason("Low risk transaction")
-                .requiresManualReview(false)
-                .requiresVerification(false)
-                .build();
-        
-         ModelAssertions.assertThatModels(expectedResponse, transferResponse).match();
+        TransferResponse expectedResponse = ExpectedTransferResponseBuilder.approvedTransferResponse(
+                transferAmount,
+                account1.getId(),
+                account2.getId(),
+                0.2,
+                "Low risk transaction"
+        );
+
+        ModelAssertions.assertThatModels(expectedResponse, transferResponse).match();
     }
 
     @AfterEach
