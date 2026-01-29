@@ -8,8 +8,8 @@ import api.specs.ResponseSpecs;
 import common.helpers.StepLogger;
 
 public class AccountSteps {
-    private String username;
-    private String password;
+    private final String username;
+    private final String password;
 
     public AccountSteps(String username, String password) {
         this.username = username;
@@ -26,11 +26,15 @@ public class AccountSteps {
     }
 
     public DepositResponse depositToAccount(Long accountId, double amount) {
+        return depositToAccount(accountId, amount, "Deposit");
+    }
+
+    public DepositResponse depositToAccount(Long accountId, double amount, String description) {
         return StepLogger.log("User " + username + " deposits " + amount + " to account " + accountId, () -> {
             DepositRequest depositRequest = DepositRequest.builder()
                     .accountId(accountId)
                     .amount(amount)
-                    .description("Test deposit")
+                    .description(description)
                     .build();
 
             return new ValidatedCrudRequester<DepositResponse>(
@@ -41,12 +45,16 @@ public class AccountSteps {
     }
 
     public TransferResponse transferWithFraudCheck(Long senderAccountId, Long receiverAccountId, double amount) {
+        return transferWithFraudCheck(senderAccountId, receiverAccountId, amount, "Transfer with fraud check");
+    }
+
+    public TransferResponse transferWithFraudCheck(Long senderAccountId, Long receiverAccountId, double amount, String description) {
         return StepLogger.log("User " + username + " transfers " + amount + " to " + receiverAccountId + " with fraud check", () -> {
             TransferRequest transferRequest = TransferRequest.builder()
                     .senderAccountId(senderAccountId)
                     .receiverAccountId(receiverAccountId)
                     .amount(amount)
-                    .description("Test transfer with fraud check")
+                    .description(description)
                     .build();
 
             return new ValidatedCrudRequester<TransferResponse>(
